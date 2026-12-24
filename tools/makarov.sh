@@ -1,49 +1,58 @@
-#!/bin/bash
+#!/data/data/com.termux/files/usr/bin/bash
 # ===============================
-# Makarov Security Toolkit - Launcher
+# Makarov Security Toolkit v2.0
 # ===============================
-VERSION="1.1"
-TOOLS_DIR="$HOME/MonGitHub/tools"
-REPO_DIR="$HOME/MonGitHub"
-LOG_DIR="$HOME/MonGitHub/logs"
+VERSION="2.0"
+# Détection automatique du dossier racine du projet
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(dirname "$SCRIPT_DIR")"
+TOOLS_DIR="$REPO_DIR/tools"
+LOG_DIR="$REPO_DIR/logs"
 
 mkdir -p "$LOG_DIR"
 
 main_menu() {
   clear
-  echo "===================================="
+  echo "=========================================="
   echo "   🔰 Makarov Security Toolkit v$VERSION"
-  echo "===================================="
-  echo
-  echo "1) Scan Wi-Fi (complet, API + fallback)"
-  echo "2) Infos Wi-Fi (lite, sans root)"
-  echo "3) Voir logs"
-  echo "4) Ouvrir dossier tools"
-  echo "5) Mise à jour / Push Git (pull/add/commit/push)"
-  echo "6) Quitter"
-  echo
-  read -rp "👉 Choisis une option (1-6): " choix
+  echo "=========================================="
+  echo "1) Infos Système & IP (whoami.sh)"
+  echo "2) Géolocalisation IP (extract-ip.sh)"
+  echo "3) Infos Wi-Fi complet (wifi-info.sh)"
+  echo "4) Infos Wi-Fi lite (wifi-info-lite.sh)"
+  echo "5) Scanner Réseau Nmap + Rapport Markdown"
+  echo "6) Détecteur d'intrusion Python (Root)"
+  echo "7) Voir les rapports & logs"
+  echo "8) Gestion Git (Pull / Commit / Push)"
+  echo "9) Mettre à jour Termux"
+  echo "0) Quitter"
+  echo "=========================================="
+  read -rp "👉 Choisis une option (0-9) : " choix
   case "$choix" in
-    1) bash "$TOOLS_DIR/wifi-info.sh" ;;
-    2) bash "$TOOLS_DIR/wifi-info-lite.sh" ;;
-    3)
-       echo
-       echo "=== Derniers logs disponibles ==="
-       ls -lh "$LOG_DIR" || echo "Aucun log."
+    1) bash "$TOOLS_DIR/whoami.sh" ;;
+    2) bash "$TOOLS_DIR/extract-ip.sh" ;;
+    3) bash "$TOOLS_DIR/wifi-info.sh" ;;
+    4) bash "$TOOLS_DIR/wifi-info-lite.sh" ;;
+    5)
+       echo "[*] Lancement du scan Nmap avec export XML..."
+       IP_LOCALE=$(ip -4 addr show wlan0 2>/dev/null | grep -oP '(?<=inet\s)\d+(\.\d+){3}')
+       RESEAU=${IP_LOCALE:+$(echo "$IP_LOCALE" | cut -d'.' -f1-3).0/24}
+       read -p "Cible [Défaut: ${RESEAU:-scanme.nmap.org}] : " CIBLE_USER
+       CIBLE=${CIBLE_USER:-${RESEAU:-scanme.nmap.org}}
+       XML_FILE="$LOG_DIR/scan_$(date +%Y%m%d_%H%M%S).xml"
+       MD_FILE="$LOG_DIR/rapport_$(date +%Y%m%d_%H%M%S).md"
+       nmap -sV -F "$CIBLE" -oX "$XML_FILE"
+       python3 "$TOOLS_DIR/generate_report.py" "$LOG_DIR" "$MD_FILE"
        ;;
-    4)
-       echo
-       echo "Opening tools folder:"
-       ls -la "$TOOLS_DIR"
+    6) python3 "$REPO_DIR/detecteur.py" ;;
+    7)
+       echo "=== Rapports et logs dans $LOG_DIR ==="
+       ls -lh "$LOG_DIR"
        ;;
-    5) git_help_menu ;;
-    6)
-       echo "👋 Au revoir — Makarov Toolkit fermé."
-       exit 0
-       ;;
-    *)
-       echo "❌ Choix invalide."
-       ;;
+    8) git_help_menu ;;
+    9) bash "$TOOLS_DIR/update-termux.sh" ;;
+    0) echo "👋 À bientôt !"; exit 0 ;;
+    *) echo "❌ Choix invalide." ;;
   esac
 
   echo
@@ -53,54 +62,24 @@ main_menu() {
 
 git_help_menu() {
   clear
-  echo "=== GIT : Pull / Commit / Push depuis $REPO_DIR ==="
-  echo
-  cd "$REPO_DIR" || { echo "Repo introuvable: $REPO_DIR"; return; }
-  echo "Etat actuel (git status) :"
+  echo "=== GIT : Synchronisation depuis $REPO_DIR ==="
+  cd "$REPO_DIR" || return
   git status --short
   echo
-  echo "1) git pull (récupérer les changements distants)"
-  echo "2) git add + commit (fichiers modifiés locaux)"
-  echo "3) git push (envoyer vers origin)"
-  echo "4) Tout faire (pull -> add -> commit -> push)"
-  echo "5) Annuler / retour"
-  read -rp "Choix Git (1-5) : " g
+  echo "1) Pull (récupérer)"
+  echo "2) Auto-Push (add -> commit -> push)"
+  echo "3) Retour"
+  read -rp "Choix Git (1-3) : " g
   case "$g" in
-    1)
-      echo "[git pull] Récupération..."
-      git pull --rebase
-      ;;
+    1) git pull --rebase ;;
     2)
-      echo "Fichiers modifiés (git status --short) :"
-      git status --short
-      read -rp "Entrer le message de commit (ou vide pour annuler): " msg
-      if [ -z "$msg" ]; then
-        echo "Commit annulé."
-      else
-        git add -A
-        git commit -m "$msg" || echo "Rien à committer ou échec."
-      fi
-      ;;
-    3)
-      echo "[git push] Pushing..."
-      git push
-      ;;
-    4)
-      echo "[AUTO] pull -> add -> commit -> push"
-      git pull --rebase
-      git add -A
-      read -rp "Message de commit automatique (ou Enter pour utiliser 'Auto update'): " amsg
-      amsg=${amsg:-"Auto update"}
-      git commit -m "$amsg" || echo "Rien à committer."
-      git push
-      ;;
-    5) echo "Retour au menu." ;;
-    *) echo "Choix invalide." ;;
+       git add -A
+       read -rp "Message de commit [Auto update] : " amsg
+       git commit -m "${amsg:-Auto update}" || echo "Rien à committer."
+       git push
+       ;;
+    3) ;;
   esac
-  echo
-  read -rp "Terminé. Appuie Entrée pour revenir..." _
-  cd "$REPO_DIR" || true
 }
 
-# démarrage
 main_menu
