@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import urllib.request
 import urllib.error
+import ssl
 import concurrent.futures
 import sys
 
@@ -12,32 +13,39 @@ RESET = '\033[0m'
 
 PLATEFORMES = {
     "GitHub": "https://github.com{}",
-    "Reddit": "https://reddit.com{}",
     "GitLab": "https://gitlab.com{}",
     "Dev.to": "https://dev.to{}",
     "Medium": "https://medium.com@{}",
+    "Reddit": "https://reddit.com{}",
     "Pinterest": "https://pinterest.com{}/",
     "SoundCloud": "https://soundcloud.com{}",
     "Vimeo": "https://vimeo.com{}",
     "Wikipedia": "https://wikipedia.org:{}"
 }
 
+ctx = ssl.create_default_context()
+ctx.check_hostname = False
+ctx.verify_mode = ssl.CERT_NONE
+
 def verifier_profil(plateforme, url_modele, pseudo):
     url = url_modele.format(pseudo)
     req = urllib.request.Request(
         url,
-        headers={'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36'}
+        headers={
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        }
     )
     try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
             if resp.status == 200:
                 return (plateforme, url, True)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return (plateforme, url, False)
-    except Exception:
-        pass
-    return (plateforme, url, None)
+        return (plateforme, url, f"HTTP {e.code}")
+    except Exception as e:
+        return (plateforme, url, str(e))
+    return (plateforme, url, False)
 
 def lancer_osint(pseudo):
     pseudo = pseudo.strip().lstrip("@")
@@ -50,7 +58,7 @@ def lancer_osint(pseudo):
     print(f"{CYAN}=================================================={RESET}")
     trouves = 0
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
         futures = [
             executor.submit(verifier_profil, nom, url, pseudo)
             for nom, url in PLATEFORMES.items()
@@ -63,7 +71,7 @@ def lancer_osint(pseudo):
             elif statut is False:
                 print(f"  {ROUGE}[ABSENT]{RESET} {nom:<12}")
             else:
-                print(f"  {JAUNE}[INCONNU]{RESET} {nom:<12} (Timeout ou blocage)")
+                print(f"  {JAUNE}[INFO]{RESET}   {nom:<12} ({statut})")
 
     print(f"\n{CYAN}[+] Recherche terminée : {trouves} profil(s) public(s) détecté(s).{RESET}")
     print(f"{CYAN}=================================================={RESET}")
