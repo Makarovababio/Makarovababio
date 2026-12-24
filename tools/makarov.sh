@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # ===============================
-# Makarov Security Toolkit v2.0
+# Makarov Security Toolkit v2.1
 # ===============================
-VERSION="2.0"
-# Détection automatique du dossier racine du projet
+VERSION="2.1"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 TOOLS_DIR="$REPO_DIR/tools"
@@ -16,23 +15,22 @@ main_menu() {
   echo "=========================================="
   echo "   🔰 Makarov Security Toolkit v$VERSION"
   echo "=========================================="
-  echo "1) Infos Système & IP (whoami.sh)"
-  echo "2) Géolocalisation IP (extract-ip.sh)"
-  echo "3) Infos Wi-Fi complet (wifi-info.sh)"
-  echo "4) Infos Wi-Fi lite (wifi-info-lite.sh)"
-  echo "5) Scanner Réseau Nmap + Rapport Markdown"
-  echo "6) Détecteur d'intrusion Python (Root)"
-  echo "7) Voir les rapports & logs"
-  echo "8) Gestion Git (Pull / Commit / Push)"
-  echo "9) Mettre à jour Termux"
+  echo "1)  Infos Système & IP (whoami.sh)"
+  echo "2)  Géolocalisation IP (extract-ip.sh)"
+  echo "3)  Infos Wi-Fi complet (wifi-info.sh)"
+  echo "4)  Infos Wi-Fi lite (wifi-info-lite.sh)"
+  echo "5)  Scanner Réseau Nmap + Rapport Markdown"
+  echo "6)  Détecteur d'intrusion Python (Root)"
+  echo "7)  Voir les rapports & logs"
+  echo "8)  Gestion Git (Pull / Commit / Push)"
+  echo "9)  Mettre à jour Termux"
   echo "10) Audit de Sécurité Web (web_audit.py)"
-  echo "11) Laboratoire Cryptographie (crypto_lab.py)"
   echo "11) Laboratoire Cryptographie (crypto_lab.py)"
   echo "12) Scanner de Ports Rapide (fast_scan.py)"
   echo "13) Recherche OSINT Pseudo (osint_recon.py)"
-  echo "0) Quitter"
+  echo "0)  Quitter"
   echo "=========================================="
-  read -rp "👉 Choisis une option (0-9) : " choix
+  read -rp "👉 Choisis une option [0-13] : " choix
   case "$choix" in
     1) bash "$TOOLS_DIR/whoami.sh" ;;
     2) bash "$TOOLS_DIR/extract-ip.sh" ;;
@@ -57,7 +55,6 @@ main_menu() {
     8) git_help_menu ;;
     9) bash "$TOOLS_DIR/update-termux.sh" ;;
     10) python3 "$TOOLS_DIR/web_audit.py" ;;
-    11) python3 "$TOOLS_DIR/crypto_lab.py" ;;
     11) python3 "$TOOLS_DIR/crypto_lab.py" ;;
     12) python3 "$TOOLS_DIR/fast_scan.py" ;;
     13) python3 "$TOOLS_DIR/osint_recon.py" ;;
