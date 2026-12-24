@@ -1,30 +1,36 @@
-from scapy.all import sniff, DNS, IP, TCP
+import os
+import sys
+from scapy.all import sniff, DNS, IP, TCP, get_if_list
 
 print("==================================================")
 print("     LANCEMENT DU DÉTECTEUR D'INTRUSION PYTHON    ")
-print("        Surveillance du réseau en cours...        ")
 print("==================================================")
 
+if os.geteuid() != 0:
+    print("[!] ERREUR : Ce script nécessite les droits ROOT (su) sur Termux.")
+    print("[*] Lance-le avec : sudo python detecteur.py (si ton téléphone est rooté).")
+    sys.exit(1)
+
+interfaces = get_if_list()
+iface_cible = "wlan0" if "wlan0" in interfaces else ("eth0" if "eth0" in interfaces else interfaces[0])
+
+PORTS_SENSIBLES = [21, 22, 23, 80, 443, 445, 3389, 8080]
+
 def analyser_paquet(paquet):
-    # On s'assure que le paquet possède bien une couche IP pour éviter les bugs
     if not paquet.haslayer(IP):
         return
 
-    # 1. Détecter les requêtes de recherche de sites (DNS)
-    if paquet.haslayer(DNS) and paquet[DNS].opcode == 0:
-        ip_source = paquet[IP].src
-        if paquet[DNS].qd:
-            site_demande = paquet[DNS].qd.qname.decode('utf-8', errors='ignore')
-            print(f"[🚨 ALERTE DNS] L'appareil {ip_source} cherche à visiter : {site_demande}")
+    ip_source = paquet[IP].src
 
-    # 2. Détecter les tentatives de connexion suspectes (TCP)
+    if paquet.haslayer(DNS) and paquet[DNS].opcode == 0 and paquet[DNS].qd:
+        site_demande = paquet[DNS].qd.qname.decode('utf-8', errors='ignore')
+        print(f"[ALERTE DNS] {ip_source} -> {site_demande}")
+
     elif paquet.haslayer(TCP):
-        ip_source = paquet[IP].src
         ip_destination = paquet[IP].dst
         port_destination = paquet[TCP].dport
-        # On surveille les ports sensibles : 21 (FTP), 22 (SSH), 23 (Telnet), 80 (HTTP), 443 (HTTPS)
-        if port_destination in:
-            print(f"[🔍 FLUX TCP] Connexion de {ip_source} vers {ip_destination} sur le port {port_destination}")
+        if port_destination in PORTS_SENSIBLES:
+            print(f"[FLUX TCP] {ip_source} -> {ip_destination}:{port_destination}")
 
-# Lancement de l'écoute en direct sur la carte réseau eth0
-sniff(iface="eth0", prn=analyser_paquet, store=0)
+print(f"[*] Surveillance active sur l'interface : {iface_cible} (Ctrl+C pour arrêter)")
+sniff(iface=iface_cible, prn=analyser_paquet, store=0)
