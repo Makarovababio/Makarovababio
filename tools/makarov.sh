@@ -29,6 +29,7 @@ main_menu() {
   echo "11) Laboratoire Cryptographie (crypto_lab.py)"
   echo "11) Laboratoire Cryptographie (crypto_lab.py)"
   echo "12) Scanner de Ports Rapide (fast_scan.py)"
+  echo "13) Recherche OSINT Pseudo (osint_recon.py)"
   echo "0) Quitter"
   echo "=========================================="
   read -rp "👉 Choisis une option (0-9) : " choix
@@ -59,6 +60,7 @@ main_menu() {
     11) python3 "$TOOLS_DIR/crypto_lab.py" ;;
     11) python3 "$TOOLS_DIR/crypto_lab.py" ;;
     12) python3 "$TOOLS_DIR/fast_scan.py" ;;
+    13) python3 "$TOOLS_DIR/osint_recon.py" ;;
     0) echo "👋 À bientôt !"; exit 0 ;;
     *) echo "❌ Choix invalide." ;;
   esac
