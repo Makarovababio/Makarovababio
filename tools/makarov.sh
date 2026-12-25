@@ -2,7 +2,7 @@
 # ===============================
 # Makarov Security Toolkit v2.1
 # ===============================
-VERSION="2.2"
+VERSION="2.3"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 TOOLS_DIR="$REPO_DIR/tools"
@@ -29,9 +29,10 @@ main_menu() {
   echo "12) Scanner de Ports Rapide (fast_scan.py)"
   echo "13) Recherche OSINT Pseudo (osint_recon.py)"
   echo "14) Analyseur de Logs SOC (log_analyzer.py)"
+  echo "15) Générateur de Pare-Feu (firewall_gen.py)"
   echo "0)  Quitter"
   echo "=========================================="
-  read -rp "👉 Choisis une option [0-14] : " choix
+  read -rp "👉 Choisis une option [0-15] : " choix
   case "$choix" in
     1) bash "$TOOLS_DIR/whoami.sh" ;;
     2) bash "$TOOLS_DIR/extract-ip.sh" ;;
@@ -60,6 +61,7 @@ main_menu() {
     12) python3 "$TOOLS_DIR/fast_scan.py" ;;
     13) python3 "$TOOLS_DIR/osint_recon.py" ;;
     14) python3 "$TOOLS_DIR/log_analyzer.py" ;;
+    15) python3 "$TOOLS_DIR/firewall_gen.py" ;;
     0) echo "👋 À bientôt !"; exit 0 ;;
     *) echo "❌ Choix invalide." ;;
   esac
